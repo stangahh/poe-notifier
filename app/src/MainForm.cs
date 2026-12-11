@@ -17,7 +17,7 @@ namespace PoeNotifier
         readonly Label status = new Label();
         readonly TextBox webhook = new TextBox(), logPath = new TextBox(), activity = new TextBox();
         readonly NumericUpDown every = new NumericUpDown();
-        readonly CheckBox deaths = new CheckBox(), shot = new CheckBox(), hdr = new CheckBox();
+        readonly CheckBox deaths = new CheckBox(), shot = new CheckBox();
         bool exiting, loading = true;
 
         static readonly Color Bg = Color.FromArgb(30, 30, 30), Field = Color.FromArgb(45, 45, 45),
@@ -28,7 +28,7 @@ namespace PoeNotifier
 
         public MainForm()
         {
-            notifier = new Notifier(s, w => Screenshot.Capture(s.HdrFix, w, 92), Log);
+            notifier = new Notifier(s, q => Screenshot.Capture(q, Log), Log);
 
             var v = typeof(MainForm).Assembly.GetName().Version;
             Text = "PoE Notifier " + (v.Major + v.Minor + v.Build == 0 ? "(dev build)" : "v" + v.ToString(3));
@@ -64,24 +64,20 @@ namespace PoeNotifier
             shot.Text = "Attach a screenshot of the game window";
             shot.SetBounds(16, 304, 400, 24);
 
-            hdr.Text = "Windows HDR is on (fixes washed-out screenshots)";
-            hdr.SetBounds(16, 332, 450, 24);
-
-            activity.SetBounds(16, 366, 508, 88);
+            activity.SetBounds(16, 338, 508, 116);
             activity.Multiline = true; activity.ReadOnly = true; activity.ScrollBars = ScrollBars.Vertical;
 
-            Controls.AddRange(new Control[] { toggle, status, webhook, test, logPath, poe2, poe1, browse, every, deaths, shot, hdr, activity });
+            Controls.AddRange(new Control[] { toggle, status, webhook, test, logPath, poe2, poe1, browse, every, deaths, shot, activity });
 
             webhook.Text = s.WebhookUrl; logPath.Text = s.LogPath;
             every.Value = Math.Max(1, Math.Min(100, s.LevelEvery));
             deaths.Checked = s.SendDeaths; shot.Checked = s.Screenshot;
-            hdr.Checked = s.HdrFix;
             if (logPath.Text == "") AutoFind("Path of Exile 2");
             loading = false;
 
             EventHandler changed = (o, e) => { ReadControls(); };
             webhook.TextChanged += changed; logPath.TextChanged += changed; every.ValueChanged += changed;
-            deaths.CheckedChanged += changed; shot.CheckedChanged += changed; hdr.CheckedChanged += changed;
+            deaths.CheckedChanged += changed; shot.CheckedChanged += changed;
 
             tray.Icon = SystemIcons.Application;
             tray.Text = "PoE Notifier";
@@ -139,7 +135,6 @@ namespace PoeNotifier
             s.LevelEvery = (int)every.Value;
             s.SendDeaths = deaths.Checked;
             s.Screenshot = shot.Checked;
-            s.HdrFix = hdr.Checked;
             try { s.Save(Settings.DefaultFile); } catch (Exception e) { Log("could not save settings: " + e.Message); }
         }
 
@@ -162,7 +157,15 @@ namespace PoeNotifier
             ReadControls();
             if (s.WebhookUrl == "") { MessageBox.Show("Enter a webhook URL first."); return; }
             Log("sending test message...");
-            System.Threading.Tasks.Task.Run(() => notifier.Send("\U0001F9EA PoE Notifier test message"));
+            // This window would cover the game (and show the webhook URL), so it steps aside while the screenshot is taken.
+            bool hide = s.Screenshot && Visible;
+            if (hide) Hide();
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                if (hide) System.Threading.Thread.Sleep(500);
+                notifier.Send("\U0001F9EA PoE Notifier test message");
+                if (hide) try { BeginInvoke(new Action(() => Show())); } catch (ObjectDisposedException) { }
+            });
         }
 
         void AutoFind(string game)

@@ -12,8 +12,8 @@ COPY app/src app/src
 COPY app/tests app/tests
 COPY test/fixtures test/fixtures
 RUN mkdir /out \
- && mcs -nologo -target:exe -out:/out/tests.exe -r:System.Net.Http.dll \
-        app/src/LogParser.cs app/src/Settings.cs app/src/Notifier.cs app/tests/Tests.cs \
+ && mcs -nologo -target:exe -out:/out/tests.exe -r:System.Net.Http.dll -r:System.Drawing.dll \
+        app/src/LogParser.cs app/src/Settings.cs app/src/Notifier.cs app/src/HdrCapture.cs app/tests/Tests.cs \
  && mono /out/tests.exe test/fixtures/client-fragment.txt \
  && R=/usr/lib/mono/4.8-api \
  && printf '[assembly: System.Reflection.AssemblyVersion("%s.0")]\n' "$VERSION" > /tmp/AssemblyInfo.cs \

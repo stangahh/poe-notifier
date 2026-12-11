@@ -14,7 +14,7 @@ Download the latest `PoeNotifier-vX.Y.Z.exe` from [Releases](../../releases). Ne
 - Big on/off toggle, also in the tray menu (right-click the tray icon; closing the window keeps it in the tray)
 - Webhook URL + "Send test", log picker (PoE 1 / PoE 2 / browse)
 - Post level-ups every N levels, optional deaths, optional screenshot
-- "Windows HDR is on" fixes washed-out screenshots
+- Screenshots are full resolution, taken even while the game is behind other windows, and HDR-aware: Windows HDR is detected automatically and converted to normal colours, with no setting to change
 - Settings live in `%APPDATA%\PoeNotifier\settings.ini` (the webhook URL is stored as plain text); crashes are logged to `crash.log` next to it
 
 ### If Windows blocks it

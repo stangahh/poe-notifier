@@ -45,12 +45,45 @@ static class Tests
         Check(Notifier.Compose(dead, s) == null, "deaths can be switched off");
 
         var tmp = Path.Combine(Path.GetTempPath(), "poe-settings-" + Guid.NewGuid() + ".ini");
-        var saved = new Settings { WebhookUrl = "https://x/y", LogPath = "D:\\a b\\Client.txt", LevelEvery = 5, SendDeaths = false, Screenshot = false, HdrFix = false };
+        var saved = new Settings { WebhookUrl = "https://x/y", LogPath = "D:\\a b\\Client.txt", LevelEvery = 5, SendDeaths = false, Screenshot = false };
         saved.Save(tmp);
         var loaded = Settings.Load(tmp);
         Check(loaded.WebhookUrl == "https://x/y" && loaded.LogPath == "D:\\a b\\Client.txt" && loaded.LevelEvery == 5
-              && !loaded.SendDeaths && !loaded.Screenshot && !loaded.HdrFix, "settings round-trip");
+              && !loaded.SendDeaths && !loaded.Screenshot, "settings round-trip");
         File.Delete(tmp);
+
+        // Screenshots are never resized: too big for Discord means lower JPEG quality only.
+        var asked = new List<int>();
+        Func<int, byte[]> bigAbove80 = q => { asked.Add(q); return new byte[q > 80 ? 9500000 : 1000000]; };
+        var fitted = Notifier.Fit(bigAbove80, m => { });
+        Check(fitted != null && fitted.Length == 1000000 && asked.SequenceEqual(new[] { 92, 85, 78 }), "fit: steps quality down until it fits");
+        asked.Clear();
+        string note = null;
+        Check(Notifier.Fit(q => { asked.Add(q); return new byte[9500000]; }, m => note = m) == null && asked.Min() == 70 && note != null,
+            "fit: gives up without an image rather than going below quality 70");
+        Check(Notifier.Fit(q => new byte[10], m => { }).Length == 10, "fit: small image kept at first quality");
+
+        // HDR tone mapping: SDR white -> ~1, mid tones untouched, highlights bounded, hue kept, out-of-gamut clamped.
+        float r = 0, g = 0, b = 0;
+        HdrCapture.ToneMap(ref r, ref g, ref b, 80f / 480f, 0.8f);
+        Check(r == 0 && g == 0 && b == 0, "tonemap: black stays black");
+        r = g = b = 3f;   // 0.5 of SDR white at a 480-nit white level
+        HdrCapture.ToneMap(ref r, ref g, ref b, 80f / 480f, 0.8f);
+        Check(Math.Abs(r - 0.5f) < 1e-5 && Math.Abs(g - 0.5f) < 1e-5, "tonemap: below the knee is unchanged");
+        r = g = b = 6f;   // SDR white itself
+        HdrCapture.ToneMap(ref r, ref g, ref b, 80f / 480f, 0.8f);
+        Check(r > 0.9f && r < 1f, "tonemap: SDR white lands just under 1.0");
+        float lo = 12f, hi = 1000f, dummy = 12f;
+        HdrCapture.ToneMap(ref lo, ref dummy, ref dummy, 80f / 480f, 0.8f);
+        float hi2 = hi, d2 = hi, d3 = hi;
+        HdrCapture.ToneMap(ref hi2, ref d2, ref d3, 80f / 480f, 0.8f);
+        Check(hi2 <= 1f && hi2 >= r, "tonemap: extreme highlights stay within 0..1 and never dim below SDR white");
+        r = 6.3f; g = 6f; b = 5.7f;   // a bright, slightly warm white: compressed, but no channel clips
+        HdrCapture.ToneMap(ref r, ref g, ref b, 80f / 480f, 0.8f);
+        Check(r < 1f && Math.Abs(r / g - 1.05f) < 1e-3 && Math.Abs(g / b - 6f / 5.7f) < 1e-3, "tonemap: colour ratios kept when only luminance is compressed");
+        r = -0.5f; g = 3f; b = 3f;
+        HdrCapture.ToneMap(ref r, ref g, ref b, 80f / 480f, 0.8f);
+        Check(r == 0, "tonemap: negative (out-of-sRGB) values clamp to 0");
 
         Integration();
         Console.WriteLine(fails == 0 ? "ALL PASSED" : fails + " FAILED");

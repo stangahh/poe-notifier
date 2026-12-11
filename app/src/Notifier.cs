@@ -22,7 +22,7 @@ namespace PoeNotifier
         }
 
         readonly Settings s;
-        readonly Func<int, byte[]> screenshot;   // arg: max width; may be null
+        readonly Func<int, byte[]> screenshot;   // arg: JPEG quality; always full resolution; may be null
         readonly Action<string> log;
         readonly object gate = new object();
         Timer timer;
@@ -106,6 +106,19 @@ namespace PoeNotifier
             Task.Run(() => Send(msg));
         }
 
+        // Never shrinks the image: when it is too big for Discord, only the JPEG quality goes down.
+        public static byte[] Fit(Func<int, byte[]> capture, Action<string> log)
+        {
+            byte[] shot = null;
+            foreach (int quality in new[] { 92, 85, 78, 70 })
+            {
+                shot = capture(quality);
+                if (shot == null || shot.Length <= MaxUpload) return shot;
+            }
+            log("screenshot is too big for Discord even at quality 70, posting without it");
+            return null;
+        }
+
         public void Send(string content)
         {
             try
@@ -113,11 +126,7 @@ namespace PoeNotifier
                 byte[] shot = null;
                 if (s.Screenshot && screenshot != null)
                 {
-                    try
-                    {
-                        shot = screenshot(3840);
-                        if (shot != null && shot.Length > MaxUpload) shot = screenshot(1920);
-                    }
+                    try { shot = Fit(screenshot, log); }
                     catch (Exception e) { log("screenshot failed: " + e.Message); }
                 }
 
