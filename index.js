@@ -15,16 +15,18 @@ if (!WEBHOOK_URL) {
 }
 
 const run = promisify(execFile);
+const MAX_UPLOAD = 9_000_000;
 const CAPTURE_PS1 = new URL("./capture.ps1", import.meta.url).pathname;
 
 // Screenshot of the PoE2 window as a JPEG Buffer, or null if capture fails.
-async function screenshot() {
+async function screenshot(maxWidth) {
   try {
     const { stdout: winPath } = await run("wslpath", ["-w", CAPTURE_PS1]);
     const { stdout } = await run(
       "powershell.exe",
       ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", winPath.trim(),
-        ...(process.env.SCREENSHOT_GAMMA ? ["-Gamma", process.env.SCREENSHOT_GAMMA] : [])],
+        ...(process.env.SCREENSHOT_GAMMA ? ["-Gamma", process.env.SCREENSHOT_GAMMA] : []),
+        ...(maxWidth ? ["-MaxWidth", String(maxWidth)] : [])],
       { maxBuffer: 32 * 1024 * 1024 },
     );
     return Buffer.from(stdout.trim(), "base64");
@@ -36,7 +38,8 @@ async function screenshot() {
 
 async function send(content) {
   try {
-    const shot = await screenshot();
+    let shot = await screenshot();
+    if (shot && shot.length > MAX_UPLOAD) shot = await screenshot(1920); // stay under Discord's upload limit
     let init;
     if (shot) {
       const form = new FormData();
