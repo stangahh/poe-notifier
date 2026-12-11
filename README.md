@@ -1,0 +1,41 @@
+# poe-notifier
+
+Posts Path of Exile level-ups and deaths to a Discord webhook, with a screenshot of the game window.
+It reads the game's `Client.txt` log, so it needs no plugin and doesn't touch the game.
+
+## Windows app (`PoeNotifier.exe`)
+
+Download the latest `PoeNotifier-vX.Y.Z.exe` from [Releases](../../releases). Needs Windows 10/11 (.NET Framework 4.8, already installed).
+
+- Big on/off toggle, also in the tray menu (right-click the tray icon; closing the window keeps it in the tray)
+- Webhook URL + "Send test", log picker (PoE 1 / PoE 2 / browse)
+- Post level-ups every N levels, optional deaths, optional screenshot
+- "Windows HDR is on" fixes washed-out screenshots
+- Settings live in `%APPDATA%\PoeNotifier\settings.ini` (the webhook URL is stored as plain text); crashes are logged to `crash.log` next to it
+
+## Building
+
+```
+docker build -f app/Dockerfile --target export --output dist .
+```
+
+Builds and tests in a container and writes `dist/PoeNotifier.exe`. The build fails if a test fails.
+Add `--build-arg VERSION=1.2.3` to stamp a version.
+
+## Releases and versioning
+
+Every push to `main` builds, tests and publishes a GitHub Release with `PoeNotifier-vX.Y.Z.exe` attached.
+The version comes from the latest `v*` tag plus the commit messages since it (first release: `0.0.1`):
+
+| Commit message | Bump |
+|---|---|
+| `type!: ...` or `BREAKING CHANGE` in the body | major |
+| `feat: ...` / `feat(scope): ...` | minor |
+| anything else | patch |
+
+Pull requests build and test but don't release.
+
+## Node version (legacy)
+
+`index.js` is the original WSL/Node version (`.env` with `WEBHOOK_URL`, then `npm start`; `npm test` for the parser tests).
+It does the same thing for level-ups only.

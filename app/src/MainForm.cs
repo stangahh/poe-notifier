@@ -30,7 +30,8 @@ namespace PoeNotifier
         {
             notifier = new Notifier(s, w => Screenshot.Capture(s.HdrFix, w, 92), Log);
 
-            Text = "PoE Notifier";
+            var v = typeof(MainForm).Assembly.GetName().Version;
+            Text = "PoE Notifier " + (v.Major + v.Minor + v.Build == 0 ? "(dev build)" : "v" + v.ToString(3));
             ClientSize = new Size(540, 470);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;

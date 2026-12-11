@@ -1,0 +1,60 @@
+name: build and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write   # create tags and releases
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false   # never cancel a release midway
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # need tags + history to compute the version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Node tests
+        run: npm test
+
+      - name: Compute version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "value=$(.github/scripts/next-version.sh)" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=0.0.0" >> "$GITHUB_OUTPUT"   # PR build: not released
+          fi
+
+      # Tests run inside this build; it fails if they fail.
+      - name: Build and test the exe (Docker)
+        run: |
+          docker build -f app/Dockerfile --target export \
+            --build-arg VERSION=${{ steps.version.outputs.value }} --output dist .
+          mv dist/PoeNotifier.exe "dist/PoeNotifier-v${{ steps.version.outputs.value }}.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PoeNotifier-v${{ steps.version.outputs.value }}
+          path: dist/*.exe
+
+      - name: Create release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.version.outputs.value }}" \
+            "dist/PoeNotifier-v${{ steps.version.outputs.value }}.exe" \
+            --title "v${{ steps.version.outputs.value }}" \
+            --target "${{ github.sha }}" \
+            --generate-notes
