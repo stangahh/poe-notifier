@@ -1,14 +1,14 @@
 import { open, stat } from "node:fs/promises";
 import { parseLevelUp } from "./parse.js";
 
-const { WEBHOOK_URL, WEBHOOK_SECRET } = process.env;
+const { WEBHOOK_URL } = process.env;
 const LOG_PATH =
   process.env.POE_LOG_PATH ??
   "/mnt/c/Program Files (x86)/Steam/steamapps/common/Path of Exile/logs/Client.txt";
 const POLL_MS = 1000;
 
-if (!WEBHOOK_URL || !WEBHOOK_SECRET) {
-  console.error("WEBHOOK_URL and WEBHOOK_SECRET must be set (see .env.example)");
+if (!WEBHOOK_URL) {
+  console.error("WEBHOOK_URL must be set (see .env.example)");
   process.exit(1);
 }
 
@@ -16,10 +16,7 @@ async function send(content) {
   try {
     const res = await fetch(WEBHOOK_URL, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Webhook-Secret": WEBHOOK_SECRET,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content }),
     });
     if (!res.ok) console.error(`webhook responded ${res.status}`);
