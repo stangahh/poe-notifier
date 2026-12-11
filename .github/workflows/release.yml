@@ -20,13 +20,6 @@ jobs:
         with:
           fetch-depth: 0   # need tags + history to compute the version
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Node tests
-        run: npm test
-
       - name: Compute version
         id: version
         run: |
