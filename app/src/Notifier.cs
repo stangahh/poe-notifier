@@ -83,7 +83,7 @@ namespace PoeNotifier
                 if (last < 0) { leftover = all; return; }
                 leftover = new byte[all.Length - last - 1];
                 Buffer.BlockCopy(all, last + 1, leftover, 0, leftover.Length);
-                foreach (var line in Encoding.UTF8.GetString(all, 0, last).Split('\n'))
+                foreach (var line in Encoding.UTF8.GetString(all, 0, last).Split(new[] { '\n' }))
                     HandleLine(line);
             }
             catch (Exception e) { log("read failed: " + e.Message); }
