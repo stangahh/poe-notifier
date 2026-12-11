@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -132,7 +133,15 @@ namespace PoeNotifier
                     if (!res.IsSuccessStatusCode) log("webhook responded " + (int)res.StatusCode);
                 }
             }
-            catch (Exception e) { log("webhook failed: " + (e.InnerException ?? e).Message); }
+            catch (Exception e) { log("webhook failed: " + Chain(e)); }
+        }
+
+        static string Chain(Exception e)
+        {
+            var parts = new List<string>();
+            for (; e != null; e = e.InnerException)
+                if (!(e is AggregateException)) parts.Add(e.Message);
+            return string.Join(" -> ", parts);
         }
 
         static string JsonString(string v)
