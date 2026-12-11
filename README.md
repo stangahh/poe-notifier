@@ -46,8 +46,3 @@ The version comes from the latest `v*` tag plus the commit messages since it (fi
 | anything else | patch |
 
 Pull requests build and test but don't release.
-
-## Node version (legacy)
-
-`index.js` is the original WSL/Node version (`.env` with `WEBHOOK_URL`, then `npm start`; `npm test` for the parser tests).
-It does the same thing for level-ups only.
