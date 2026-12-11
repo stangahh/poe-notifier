@@ -12,7 +12,14 @@ namespace PoeNotifier
     public class Notifier : IDisposable
     {
         const int MaxUpload = 9000000;   // stay under Discord's 10 MB webhook upload limit
-        static readonly HttpClient Http = new HttpClient();
+        static readonly HttpClient Http = CreateClient();
+
+        static HttpClient CreateClient()
+        {
+            // Without target-framework metadata .NET Framework defaults to TLS 1.0, which Discord rejects.
+            System.Net.ServicePointManager.SecurityProtocol |= (System.Net.SecurityProtocolType)3072; // Tls12
+            return new HttpClient();
+        }
 
         readonly Settings s;
         readonly Func<int, byte[]> screenshot;   // arg: max width; may be null
