@@ -1,4 +1,6 @@
 import { open, stat } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { parseLevelUp } from "./parse.js";
 
 const { WEBHOOK_URL } = process.env;
@@ -12,13 +14,42 @@ if (!WEBHOOK_URL) {
   process.exit(1);
 }
 
+const run = promisify(execFile);
+const CAPTURE_PS1 = new URL("./capture.ps1", import.meta.url).pathname;
+
+// Screenshot of the PoE2 window as a JPEG Buffer, or null if capture fails.
+async function screenshot() {
+  try {
+    const { stdout: winPath } = await run("wslpath", ["-w", CAPTURE_PS1]);
+    const { stdout } = await run(
+      "powershell.exe",
+      ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", winPath.trim()],
+      { maxBuffer: 32 * 1024 * 1024 },
+    );
+    return Buffer.from(stdout.trim(), "base64");
+  } catch (err) {
+    console.error("screenshot failed:", err.message);
+    return null;
+  }
+}
+
 async function send(content) {
   try {
-    const res = await fetch(WEBHOOK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content }),
-    });
+    const shot = await screenshot();
+    let init;
+    if (shot) {
+      const form = new FormData();
+      form.set("payload_json", JSON.stringify({ content }));
+      form.set("files[0]", new Blob([shot], { type: "image/jpeg" }), "screenshot.jpg");
+      init = { method: "POST", body: form };
+    } else {
+      init = {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      };
+    }
+    const res = await fetch(WEBHOOK_URL, init);
     if (!res.ok) console.error(`webhook responded ${res.status}`);
   } catch (err) {
     console.error("webhook failed:", err.message);
