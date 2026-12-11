@@ -17,9 +17,13 @@ Download the latest `PoeNotifier-vX.Y.Z.exe` from [Releases](../../releases). Ne
 - "Windows HDR is on" fixes washed-out screenshots
 - Settings live in `%APPDATA%\PoeNotifier\settings.ini` (the webhook URL is stored as plain text); crashes are logged to `crash.log` next to it
 
-**Antivirus / SmartScreen:** the exe is unsigned, and a program that screenshots a window and posts it over HTTP looks suspicious to
-heuristic scanners. Windows SmartScreen may warn on first run, and Defender's machine-learning detection has flagged some builds as a
-false positive. The source is in this repo and the release exe is built by CI from it, so you can also build it yourself (below).
+### If Windows blocks it
+
+The exe is unsigned, and a program that screenshots a window and posts it over HTTP can look suspicious to heuristic scanners, so Windows may object. Only download it from this repo's Releases page. The release exe is built by CI from the source here, and you can also build it yourself (below).
+
+- **"Windows protected your PC" (SmartScreen):** click *More info*, then *Run anyway*. Or right-click the exe, *Properties*, tick *Unblock*.
+- **Defender deleted or quarantined it:** open *Windows Security*, *Virus & threat protection*, *Protection history*, pick the item, then *Actions*, *Allow on device*, and download it again. A new release is a new file, so you may need to repeat this after updating.
+- Avoid excluding a whole folder like Downloads. If you want to exclude something, exclude only the folder the app lives in.
 
 ## Building
 
