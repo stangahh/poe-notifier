@@ -1,0 +1,14 @@
+2024/07/28 14:41:29 ***** LOG FILE OPENING *****
+2024/07/28 14:41:29 1010147843 f2499283 [INFO Client 4836] [JOB] Irrecoverable Exception Callback: SET
+2024/07/28 14:41:29 1010148015 f95436e9 [INFO Client 4836] [HTTP2] User agent: PoE release/tags/3.25.0 Windows x64
+2024/07/28 14:41:29 1010148015 f95436e6 [INFO Client 4836] [HTTP2] Using backend: cURL
+2024/07/28 14:53:50 1010888609 cff94598 [INFO Client 4836] : Ultrafrost (Templar) is now level 2
+2024/07/28 15:20:10 1012468984 cff94598 [INFO Client 4836] : Capybera (Marauder) is now level 3
+2024/12/07 22:00:38 257074765 1a61ea26 [DEBUG Client 16412] InstanceClientSetSelfPartyInvitationSecurityCode = 0
+2024/12/07 22:00:38 257075296 403248f7 [INFO Client 16412] [SHADER] Delay: ON
+2024/12/07 22:01:31 257127765 3ef2336d [INFO Client 16412] : Stack (Gemling Legionnaire) is now level 24
+2024/12/07 08:49:18 209595343 3ef2336d [INFO Client 10580] : Capybera (Witch) is now level 3
+2024/12/07 08:49:18 209595359 3ef2336d [INFO Client 10580] : Stack (Mercenary) is now level 3
+2024/12/07 08:52:52 209808828 3ef2336d [INFO Client 10580] : Capybera has been slain.
+2024/12/07 12:53:49 224266687 3ef2336d [INFO Client 31556] : Stack has been slain.
+2024/12/07 13:33:59 226676515 3ef2336d [INFO Client 31556] : Capybera has been slain.

@@ -1,4 +1,5 @@
 import { open, stat } from "node:fs/promises";
+import { parseLevelUp } from "./parse.js";
 
 const { WEBHOOK_URL, WEBHOOK_SECRET } = process.env;
 const LOG_PATH =
@@ -10,8 +11,6 @@ if (!WEBHOOK_URL || !WEBHOOK_SECRET) {
   console.error("WEBHOOK_URL and WEBHOOK_SECRET must be set (see .env.example)");
   process.exit(1);
 }
-
-const LEVEL_UP = /: (.+) \((\w+)\) is now level (\d+)/;
 
 async function send(content) {
   try {
@@ -30,9 +29,9 @@ async function send(content) {
 }
 
 function handleLine(line) {
-  const m = LEVEL_UP.exec(line);
-  if (m) {
-    const [, name, cls, level] = m;
+  const ev = parseLevelUp(line);
+  if (ev) {
+    const { name, cls, level } = ev;
     console.log(`${name} (${cls}) level ${level}`);
     send(`🎉 **${name}** (${cls}) is now level **${level}**`);
   }
