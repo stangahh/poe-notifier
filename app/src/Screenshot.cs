@@ -20,8 +20,11 @@ namespace PoeNotifier
         [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
 
-        // JPEG bytes. gamma > 1 deepens blacks to undo the washed-out look of HDR captures.
-        public static byte[] Capture(double gamma, int maxWidth, int quality)
+        // Gamma applied when Windows HDR is on: deepens blacks to undo the washed-out look of HDR captures.
+        const double HdrGamma = 1.6;
+
+        // JPEG bytes.
+        public static byte[] Capture(bool hdr, int maxWidth, int quality)
         {
             var p = Processes.SelectMany(n => Process.GetProcessesByName(n)).FirstOrDefault(x => x.MainWindowHandle != IntPtr.Zero);
             if (p == null) throw new Exception("PoE window not found");
@@ -44,7 +47,7 @@ namespace PoeNotifier
                 using (var g2 = Graphics.FromImage(outBmp))
                 using (var ia = new ImageAttributes())
                 {
-                    ia.SetGamma((float)gamma);
+                    ia.SetGamma((float)(hdr ? HdrGamma : 1.0));
                     g2.InterpolationMode = InterpolationMode.HighQualityBicubic;
                     g2.DrawImage(bmp, new Rectangle(0, 0, w, h), 0, 0, bmp.Width, bmp.Height, GraphicsUnit.Pixel, ia);
 

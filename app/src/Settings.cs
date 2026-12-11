@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.IO;
 
 namespace PoeNotifier
@@ -12,7 +11,7 @@ namespace PoeNotifier
         public int LevelEvery = 1;        // post a level-up only when level % LevelEvery == 0
         public bool SendDeaths = true;
         public bool Screenshot = true;
-        public double Gamma = 1.6;        // fixes washed-out HDR captures; 1.0 = off
+        public bool HdrFix = true;        // Windows HDR is on: correct the washed-out look of HDR captures
 
         public static string DefaultFile
         {
@@ -35,7 +34,7 @@ namespace PoeNotifier
                     case "LevelEvery": int n; if (int.TryParse(v, out n) && n >= 1) s.LevelEvery = n; break;
                     case "SendDeaths": s.SendDeaths = v == "1"; break;
                     case "Screenshot": s.Screenshot = v == "1"; break;
-                    case "Gamma": double g; if (double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out g) && g > 0) s.Gamma = g; break;
+                    case "HdrFix": s.HdrFix = v == "1"; break;
                 }
             }
             return s;
@@ -51,7 +50,7 @@ namespace PoeNotifier
                 "LevelEvery=" + LevelEvery,
                 "SendDeaths=" + (SendDeaths ? "1" : "0"),
                 "Screenshot=" + (Screenshot ? "1" : "0"),
-                "Gamma=" + Gamma.ToString(CultureInfo.InvariantCulture),
+                "HdrFix=" + (HdrFix ? "1" : "0"),
             });
         }
     }

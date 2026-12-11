@@ -45,11 +45,11 @@ static class Tests
         Check(Notifier.Compose(dead, s) == null, "deaths can be switched off");
 
         var tmp = Path.Combine(Path.GetTempPath(), "poe-settings-" + Guid.NewGuid() + ".ini");
-        var saved = new Settings { WebhookUrl = "https://x/y", LogPath = "D:\\a b\\Client.txt", LevelEvery = 5, SendDeaths = false, Screenshot = false, Gamma = 1.4 };
+        var saved = new Settings { WebhookUrl = "https://x/y", LogPath = "D:\\a b\\Client.txt", LevelEvery = 5, SendDeaths = false, Screenshot = false, HdrFix = false };
         saved.Save(tmp);
         var loaded = Settings.Load(tmp);
         Check(loaded.WebhookUrl == "https://x/y" && loaded.LogPath == "D:\\a b\\Client.txt" && loaded.LevelEvery == 5
-              && !loaded.SendDeaths && !loaded.Screenshot && loaded.Gamma == 1.4, "settings round-trip");
+              && !loaded.SendDeaths && !loaded.Screenshot && !loaded.HdrFix, "settings round-trip");
         File.Delete(tmp);
 
         Integration();

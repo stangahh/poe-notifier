@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace PoeNotifier
@@ -14,13 +15,19 @@ namespace PoeNotifier
         readonly Button toggle = new Button();
         readonly Label status = new Label();
         readonly TextBox webhook = new TextBox(), logPath = new TextBox(), activity = new TextBox();
-        readonly NumericUpDown every = new NumericUpDown(), gamma = new NumericUpDown();
-        readonly CheckBox deaths = new CheckBox(), shot = new CheckBox();
+        readonly NumericUpDown every = new NumericUpDown();
+        readonly CheckBox deaths = new CheckBox(), shot = new CheckBox(), hdr = new CheckBox();
         bool exiting, loading = true;
+
+        static readonly Color Bg = Color.FromArgb(30, 30, 30), Field = Color.FromArgb(45, 45, 45),
+            Fg = Color.FromArgb(230, 230, 230), Edge = Color.FromArgb(85, 85, 85), OnGreen = Color.FromArgb(46, 125, 50);
+
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int val, int size);
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string app, string idList);
 
         public MainForm()
         {
-            notifier = new Notifier(s, w => Screenshot.Capture(s.Gamma, w, 92), Log);
+            notifier = new Notifier(s, w => Screenshot.Capture(s.HdrFix, w, 92), Log);
 
             Text = "PoE Notifier";
             ClientSize = new Size(540, 470);
@@ -55,25 +62,24 @@ namespace PoeNotifier
             shot.Text = "Attach a screenshot of the game window";
             shot.SetBounds(16, 304, 400, 24);
 
-            Label("Screenshot gamma (fixes washed-out HDR; 1.0 = off)", 16, 336);
-            gamma.SetBounds(360, 333, 64, 24);
-            gamma.DecimalPlaces = 1; gamma.Increment = 0.1M; gamma.Minimum = 0.5M; gamma.Maximum = 3M;
+            hdr.Text = "Windows HDR is on (fixes washed-out screenshots)";
+            hdr.SetBounds(16, 332, 450, 24);
 
             activity.SetBounds(16, 366, 508, 88);
             activity.Multiline = true; activity.ReadOnly = true; activity.ScrollBars = ScrollBars.Vertical;
 
-            Controls.AddRange(new Control[] { toggle, status, webhook, test, logPath, poe2, poe1, browse, every, deaths, shot, gamma, activity });
+            Controls.AddRange(new Control[] { toggle, status, webhook, test, logPath, poe2, poe1, browse, every, deaths, shot, hdr, activity });
 
             webhook.Text = s.WebhookUrl; logPath.Text = s.LogPath;
             every.Value = Math.Max(1, Math.Min(100, s.LevelEvery));
             deaths.Checked = s.SendDeaths; shot.Checked = s.Screenshot;
-            gamma.Value = (decimal)Math.Max(0.5, Math.Min(3, s.Gamma));
+            hdr.Checked = s.HdrFix;
             if (logPath.Text == "") AutoFind("Path of Exile 2");
             loading = false;
 
             EventHandler changed = (o, e) => { ReadControls(); };
             webhook.TextChanged += changed; logPath.TextChanged += changed; every.ValueChanged += changed;
-            deaths.CheckedChanged += changed; shot.CheckedChanged += changed; gamma.ValueChanged += changed;
+            deaths.CheckedChanged += changed; shot.CheckedChanged += changed; hdr.CheckedChanged += changed;
 
             tray.Icon = SystemIcons.Application;
             tray.Text = "PoE Notifier";
@@ -85,7 +91,28 @@ namespace PoeNotifier
             tray.DoubleClick += (o, e) => ShowWindow();
             tray.Visible = true;
 
+            ApplyDark(this);
             Refresh_();
+        }
+
+        // Dark colours for every control; dark scrollbars/spinners via the DarkMode_Explorer visual style.
+        static void ApplyDark(Control c)
+        {
+            c.BackColor = c is TextBoxBase || c is NumericUpDown || c is Button ? Field : Bg;
+            c.ForeColor = Fg;
+            var b = c as Button;
+            if (b != null) { b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderColor = Edge; b.UseVisualStyleBackColor = false; }
+            var tb = c as TextBox;
+            if (tb != null) tb.BorderStyle = BorderStyle.FixedSingle;
+            c.HandleCreated += (o, e) => SetWindowTheme(c.Handle, "DarkMode_Explorer", null);
+            foreach (Control child in c.Controls) ApplyDark(child);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            int on = 1;   // dark title bar (Windows 10 1903+ / 11); attribute 20, or 19 on older builds
+            if (DwmSetWindowAttribute(Handle, 20, ref on, 4) != 0) DwmSetWindowAttribute(Handle, 19, ref on, 4);
         }
 
         void Label(string text, int x, int y)
@@ -109,7 +136,7 @@ namespace PoeNotifier
             s.LevelEvery = (int)every.Value;
             s.SendDeaths = deaths.Checked;
             s.Screenshot = shot.Checked;
-            s.Gamma = (double)gamma.Value;
+            s.HdrFix = hdr.Checked;
             try { s.Save(Settings.DefaultFile); } catch (Exception e) { Log("could not save settings: " + e.Message); }
         }
 
@@ -172,7 +199,7 @@ namespace PoeNotifier
         {
             bool on = notifier.Running;
             toggle.Text = on ? "ON  -  click to turn off" : "OFF  -  click to turn on";
-            toggle.BackColor = on ? Color.FromArgb(120, 200, 120) : SystemColors.Control;
+            toggle.BackColor = on ? OnGreen : Field;
             status.Text = on ? "Watching the log. Posts happen while the game is running." : "Not watching.";
             tray.Text = on ? "PoE Notifier (on)" : "PoE Notifier (off)";
         }
