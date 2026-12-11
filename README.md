@@ -1,7 +1,9 @@
 # poe-notifier
 
-Posts Path of Exile level-ups and deaths to a Discord webhook, with a screenshot of the game window.
-It reads the game's `Client.txt` log, so it needs no plugin and doesn't touch the game.
+Like [Dink](https://github.com/pajlads/DinkPlugin) for Path of Exile: posts level-ups and deaths to a Discord webhook, with a screenshot of the game window.
+
+Path of Exile has no plugin system, so instead of hooking into the game this reads its `Client.txt` log file and never touches the game.
+That limits what it can see: the log has level-ups, deaths, trades and a few other events, but nothing about loot drops or currency, so there is no Dink-style "valuable drop" alert.
 
 ## Windows app (`PoeNotifier.exe`)
 
