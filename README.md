@@ -5,6 +5,8 @@ Like [Dink](https://github.com/pajlads/DinkPlugin) for Path of Exile: posts leve
 Path of Exile has no plugin system, so instead of hooking into the game this reads its `Client.txt` log file and never touches the game.
 That limits what it can see: the log has level-ups, deaths, trades and a few other events, but nothing about loot drops or currency, so there is no Dink-style "valuable drop" alert.
 
+![PoE Notifier window](docs/screenshot.png)
+
 ## Windows app (`PoeNotifier.exe`)
 
 Download the latest `PoeNotifier-vX.Y.Z.exe` from [Releases](../../releases). Needs Windows 10/11 (.NET Framework 4.8, already installed).
@@ -14,6 +16,10 @@ Download the latest `PoeNotifier-vX.Y.Z.exe` from [Releases](../../releases). Ne
 - Post level-ups every N levels, optional deaths, optional screenshot
 - "Windows HDR is on" fixes washed-out screenshots
 - Settings live in `%APPDATA%\PoeNotifier\settings.ini` (the webhook URL is stored as plain text); crashes are logged to `crash.log` next to it
+
+**Antivirus / SmartScreen:** the exe is unsigned, and a program that screenshots a window and posts it over HTTP looks suspicious to
+heuristic scanners. Windows SmartScreen may warn on first run, and Defender's machine-learning detection has flagged some builds as a
+false positive. The source is in this repo and the release exe is built by CI from it, so you can also build it yourself (below).
 
 ## Building
 
