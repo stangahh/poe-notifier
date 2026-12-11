@@ -13,6 +13,7 @@ namespace PoeNotifier
         readonly Notifier notifier;
         readonly NotifyIcon tray = new NotifyIcon();
         readonly Button toggle = new Button();
+        readonly ToolStripMenuItem trayToggle = new ToolStripMenuItem();
         readonly Label status = new Label();
         readonly TextBox webhook = new TextBox(), logPath = new TextBox(), activity = new TextBox();
         readonly NumericUpDown every = new NumericUpDown();
@@ -85,7 +86,8 @@ namespace PoeNotifier
             tray.Text = "PoE Notifier";
             var menu = new ContextMenuStrip();
             menu.Items.Add("Open", null, (o, e) => ShowWindow());
-            menu.Items.Add("Start / Stop", null, (o, e) => Toggle());
+            trayToggle.Click += (o, e) => Toggle();
+            menu.Items.Add(trayToggle);
             menu.Items.Add("Exit", null, (o, e) => { exiting = true; Close(); });
             tray.ContextMenuStrip = menu;
             tray.DoubleClick += (o, e) => ShowWindow();
@@ -202,6 +204,8 @@ namespace PoeNotifier
             toggle.BackColor = on ? OnGreen : Field;
             status.Text = on ? "Watching the log. Posts happen while the game is running." : "Not watching.";
             tray.Text = on ? "PoE Notifier (on)" : "PoE Notifier (off)";
+            trayToggle.Checked = on;
+            trayToggle.Text = on ? "ON  -  click to turn off" : "OFF  -  click to turn on";
         }
 
         public void Log(string msg)
