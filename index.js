@@ -23,7 +23,8 @@ async function screenshot() {
     const { stdout: winPath } = await run("wslpath", ["-w", CAPTURE_PS1]);
     const { stdout } = await run(
       "powershell.exe",
-      ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", winPath.trim()],
+      ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", winPath.trim(),
+        ...(process.env.SCREENSHOT_GAMMA ? ["-Gamma", process.env.SCREENSHOT_GAMMA] : [])],
       { maxBuffer: 32 * 1024 * 1024 },
     );
     return Buffer.from(stdout.trim(), "base64");
