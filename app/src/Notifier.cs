@@ -31,6 +31,7 @@ namespace PoeNotifier
         readonly object gate = new object();
         Timer timer;
         long offset;
+        string watched;   // the log file offset refers to
         byte[] leftover = new byte[0];
 
         public bool Running { get; private set; }
@@ -58,6 +59,7 @@ namespace PoeNotifier
             Stop();
             ready = false;
             offset = new FileInfo(s.LogPath).Length;   // start at the end: don't replay history
+            watched = s.LogPath;
             leftover = new byte[0];
             Running = true;
             timer = new Timer(_ => Poll(), null, 0, 1000);   // poll: file watchers are unreliable on some mounts
@@ -95,6 +97,17 @@ namespace PoeNotifier
             if (!ready || !Monitor.TryEnter(gate)) return;
             try
             {
+                if (!string.Equals(s.LogPath, watched, StringComparison.OrdinalIgnoreCase))
+                {
+                    // The log path was changed while running (e.g. the PoE 1 / PoE 2 buttons): begin at the end of the new
+                    // file, as Start() does. Otherwise its whole history would be replayed as new events.
+                    try { offset = new FileInfo(s.LogPath).Length; }
+                    catch (Exception) { return; }   // a path still being typed or cleared: try again next tick
+                    leftover = new byte[0];
+                    watched = s.LogPath;
+                    log("watching " + s.LogPath);
+                    return;
+                }
                 long size = new FileInfo(s.LogPath).Length;
                 if (size < offset) { offset = 0; leftover = new byte[0]; }   // truncated/rotated
                 if (size == offset) return;

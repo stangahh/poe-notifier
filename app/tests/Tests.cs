@@ -138,6 +138,7 @@ static class Tests
         IntegrationAsk();
         DebugEvents();
         AskWaits();
+        SwitchLog();
         Console.WriteLine(fails == 0 ? "ALL PASSED" : fails + " FAILED");
         return fails == 0 ? 0 : 1;
     }
@@ -285,6 +286,34 @@ static class Tests
         listener.Stop();
         Check(postsWhileWaiting == 0 && capturesWhileWaiting == 0, "ask waits: nothing is sent or captured until answered (posts " + postsWhileWaiting + ", captures " + capturesWhileWaiting + ")");
         Check(Count(bodies) == 1 && captures == 1 && bodies.Any(b => b.Contains("screenshot.jpg")), "ask waits: yes then captures once and sends one post with the screenshot (posts " + Count(bodies) + ", captures " + captures + ")");
+    }
+
+    // Switching to another log while running (PoE 2 -> PoE 1) must not replay that log's history as new events.
+    static void SwitchLog()
+    {
+        var a = Path.Combine(Path.GetTempPath(), "poe-log-" + Guid.NewGuid() + ".txt");
+        var b = Path.Combine(Path.GetTempPath(), "poe-log-" + Guid.NewGuid() + ".txt");
+        // the first log is the longer one, like the PoE 2 log against the PoE 1 log
+        File.WriteAllText(a, "2026/12/01 10:00:00 1 cff [INFO Client 1] : Bob (Witch) is now level 2\r\n" + string.Concat(Enumerable.Repeat("2026/12/01 10:00:01 1 cff [INFO Client 1] : filler line to make this file long\r\n", 200)));
+        File.WriteAllText(b, "2026/11/01 10:00:00 1 cff [INFO Client 1] : Bob (Ranger) is now level 5\r\n2026/11/01 10:05:00 1 cff [INFO Client 1] : Bob has been slain.\r\n");
+        var bodies = new List<string>();
+        var listener = StartListener(8793, bodies);
+        var s = new Settings { WebhookUrl = "http://127.0.0.1:8793/", LogPath = a, LevelEvery = 5, SendDeaths = true };
+        var n = new Notifier(s, null, m => { });
+        n.Start();
+        Thread.Sleep(1500);
+        s.LogPath = b;   // what pressing the "PoE 1" button does
+        Thread.Sleep(2500);
+        int afterSwitch = Count(bodies);
+        File.AppendAllText(b, "2026/12/11 20:00:00 1 cff [INFO Client 1] : Bob (Ranger) is now level 10\r\n");
+        for (int i = 0; i < 50 && Count(bodies) < 1; i++) Thread.Sleep(100);
+        Thread.Sleep(500);
+        n.Stop();
+        listener.Stop();
+        Check(afterSwitch == 0, "switch log: the new log's history is not replayed (posts after switching: " + afterSwitch + ")");
+        List<string> got; lock (bodies) got = bodies.ToList();
+        Check(got.Count == 1 && got[0].Contains("level **10**"), "switch log: only new lines in the new log post (posts " + got.Count + ")");
+        File.Delete(a); File.Delete(b);
     }
 
     // The debug buttons post marked, made-up events without touching the character list.
