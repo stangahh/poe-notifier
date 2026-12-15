@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
@@ -9,6 +10,9 @@ using System.Threading.Tasks;
 
 namespace PoeNotifier
 {
+    // The answer to the "ask before each post" prompt.
+    public enum PostChoice { Skip, TextOnly, WithScreenshot }
+
     public class Notifier : IDisposable
     {
         const int MaxUpload = 9000000;   // stay under Discord's 10 MB webhook upload limit
@@ -46,14 +50,35 @@ namespace PoeNotifier
             return "\U0001F389 **" + ev.Name + "** (" + ev.Class + ") is now level **" + ev.Level + "**";
         }
 
+        public Action CharactersChanged;   // raised (on a background thread) when a new character of the player is found
+        volatile bool ready;
+
         public void Start()
         {
             Stop();
+            ready = false;
             offset = new FileInfo(s.LogPath).Length;   // start at the end: don't replay history
             leftover = new byte[0];
             Running = true;
             timer = new Timer(_ => Poll(), null, 0, 1000);   // poll: file watchers are unreliable on some mounts
             log("watching " + s.LogPath);
+            Task.Run(() => FindCharacters());   // events are held back until the player's characters are known
+        }
+
+        // The player's characters are the ones seen reaching level 2: the game never announces another player
+        // reaching level 2, so a level 2 message is always the player's own character.
+        void FindCharacters()
+        {
+            try
+            {
+                var found = CharacterScan.LevelTwo(s.LogPath);
+                if (s.Merge(found.Select(c => c.Name)) && CharactersChanged != null) CharactersChanged();
+                log(s.CharacterList().Count(c => c.Enabled) > 0
+                    ? "recognised " + s.CharacterList().Count(c => c.Enabled) + " of your characters from the log"
+                    : "no characters of yours found in this log yet - one is recognised when it reaches level 2");
+            }
+            catch (Exception e) { log("could not search the log for your characters: " + e.Message); }
+            ready = true;
         }
 
         public void Stop()
@@ -67,7 +92,7 @@ namespace PoeNotifier
 
         void Poll()
         {
-            if (!Monitor.TryEnter(gate)) return;
+            if (!ready || !Monitor.TryEnter(gate)) return;
             try
             {
                 long size = new FileInfo(s.LogPath).Length;
@@ -98,11 +123,33 @@ namespace PoeNotifier
             finally { Monitor.Exit(gate); }
         }
 
+        // Debug buttons: run a made-up event through the same compose / post / ask path as a real one. It skips the
+        // character filter and never touches the character list, and the post is marked so it can't pass for a real one.
+        public void Debug(bool death)
+        {
+            var mine = s.CharacterList().FirstOrDefault(c => c.Enabled);
+            string name = mine != null ? mine.Name : "TestCharacter";
+            var ev = death
+                ? new LogEvent { Kind = EventKind.Death, Name = name }
+                : new LogEvent { Kind = EventKind.LevelUp, Name = name, Class = "Test Class", Level = Math.Max(1, s.LevelEvery) * 10 };
+            var msg = Compose(ev, s);
+            if (msg == null) { log("debug: deaths are switched off in the settings, so nothing was posted"); return; }
+            msg = "[debug] " + msg;
+            log(msg.Replace("**", ""));
+            lastPosted = msg; lastPostedAt = DateTime.UtcNow;
+            Task.Run(() => Send(msg));
+        }
+
         public void HandleLine(string line)
         {
-            var msg = Compose(LogParser.Parse(line), s);
+            var ev = LogParser.Parse(line);
+            if (ev != null && ev.Kind == EventKind.LevelUp && ev.Level == 2 && s.Merge(new[] { ev.Name }) && CharactersChanged != null)
+                CharactersChanged();
+            if (ev == null || !s.IsMine(ev.Name)) return;
+            var msg = Compose(ev, s);
             if (msg == null) return;
             log(msg.Replace("**", ""));
+            lastPosted = msg; lastPostedAt = DateTime.UtcNow;
             Task.Run(() => Send(msg));
         }
 
@@ -119,12 +166,40 @@ namespace PoeNotifier
             return null;
         }
 
+        // "Ask before each post": called before a post goes out. It blocks until the user answers.
+        public Func<string, PostChoice> AskScreenshot;
+
+        // A normal post. With "ask" on, nothing is captured or sent until the user has answered: with a screenshot,
+        // text only, or skip (also the result of no answer), which posts nothing at all.
         public void Send(string content)
+        {
+            var choice = PostChoice.TextOnly;
+            var ask = AskScreenshot;
+            if (s.AskScreenshot && ask != null && screenshot != null)
+            {
+                try { choice = ask(content); } catch { choice = PostChoice.Skip; }
+                if (choice == PostChoice.Skip) { log("not posted (you chose skip, or didn't answer)"); return; }
+            }
+            Post(content, choice == PostChoice.WithScreenshot);
+        }
+
+        // The user pressed the screenshot hotkey: post a screenshot, captioned with their latest event if it was recent.
+        public void PostScreenshot()
+        {
+            string caption = lastPosted != null && DateTime.UtcNow - lastPostedAt < TimeSpan.FromMinutes(5)
+                ? "\U0001F4F8 " + lastPosted : "\U0001F4F8 Screenshot";
+            Post(caption, true);
+        }
+
+        string lastPosted;
+        DateTime lastPostedAt;
+
+        void Post(string content, bool withScreenshot)
         {
             try
             {
                 byte[] shot = null;
-                if (s.Screenshot && screenshot != null)
+                if (withScreenshot && screenshot != null)
                 {
                     try { shot = Fit(screenshot, log); }
                     catch (Exception e) { log("screenshot failed: " + e.Message); }

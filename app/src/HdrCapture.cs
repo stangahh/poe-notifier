@@ -85,11 +85,8 @@ namespace PoeNotifier
         static Guid IidItemInterop = new Guid("3628e81b-3cac-4c60-b7f4-23ce0e0c3356");
         static Guid IidItem = new Guid("79c3f95b-31f7-4ec2-a464-632ef5d30760");
         static Guid IidPoolStatics2 = new Guid("589b103f-6bbc-5df5-a991-02e28b3b66d5");
-        static Guid IidPool = new Guid("24eb6d22-1975-422e-82e7-780dbd8ddf24");
-        static Guid IidSession = new Guid("814e42a9-f70f-4edf-a4b0-d9d0a1a64a6d");
         static Guid IidSession2 = new Guid("2c39ae40-7d2e-5044-804e-8b6799d4cf9e");
         static Guid IidSession3 = new Guid("f2cdd966-22ae-5ea1-9596-3a289344c3be");
-        static Guid IidFrame = new Guid("fa50c623-38da-4b32-acf3-fa9734ad800e");
         static Guid IidDxgiAccess = new Guid("a9b3d012-3df2-4ee3-b8d1-8695f457d3c1");
         static Guid IidClosable = new Guid("30d5a829-7fa4-4026-83bb-d75bae4ea99e");
 

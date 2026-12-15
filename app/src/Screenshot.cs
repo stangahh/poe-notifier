@@ -21,6 +21,12 @@ namespace PoeNotifier
 
         // JPEG bytes at the window's actual size (never resized). Prefers HdrCapture (Windows Graphics Capture); if that is
         // unavailable, falls back to PrintWindow, which is not HDR-aware.
+        public static IntPtr GameWindow()
+        {
+            var p = Processes.SelectMany(n => Process.GetProcessesByName(n)).FirstOrDefault(x => x.MainWindowHandle != IntPtr.Zero);
+            return p == null ? IntPtr.Zero : p.MainWindowHandle;
+        }
+
         public static byte[] Capture(int quality, Action<string> note)
         {
             var p = Processes.SelectMany(n => Process.GetProcessesByName(n)).FirstOrDefault(x => x.MainWindowHandle != IntPtr.Zero);
